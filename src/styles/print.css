@@ -1,0 +1,42 @@
+/* Print only the receipt. The @page size is injected at print time (A4, US Letter or 80 mm roll). */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  [data-print-root],
+  [data-print-root] * {
+    visibility: visible;
+  }
+  /* Ancestors must not clip or offset the receipt (the feed animation leaves a transform behind) */
+  body *:has([data-print-root]) {
+    transform: none !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+  [data-print-root] {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding: 0 !important;
+    background: none !important;
+  }
+  /* Printers print on their own paper: black ink, no tint, no shadow, no torn edge */
+  [data-print-root] [data-paper] {
+    --r-paper: 255 255 255;
+    --r-ink: 0 0 0;
+    box-shadow: none !important;
+    -webkit-mask: none !important;
+    mask: none !important;
+    background-image: none !important;
+  }
+  [data-print-size='roll'] [data-paper] {
+    width: 72mm !important;
+  }
+}

@@ -1,0 +1,115 @@
+@import './tokens.css';
+@import './print.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background: rgb(var(--paper));
+    color: rgb(var(--graphite));
+    font-family: theme('fontFamily.sans');
+    font-size: 17px;
+    line-height: var(--lh-base);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--ballpoint));
+    outline-offset: 2px;
+  }
+  input,
+  textarea,
+  select {
+    caret-color: rgb(var(--ballpoint));
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* A form control. Settled text is printed (graphite); while you write in it, it's your pen. */
+  .field {
+    @apply min-h-11 w-full rounded-sm border border-rule bg-transparent px-3 py-2 text-base text-graphite;
+  }
+  .field:focus {
+    @apply border-ballpoint text-ballpoint outline-none;
+  }
+  /* Surfaces that are only ever for writing: the brain dump and the add line */
+  .field-pen {
+    @apply text-ballpoint;
+  }
+  .field::placeholder {
+    @apply text-graphite-soft;
+  }
+  /* One rule per line, so each thought gets its own line */
+  .ruled {
+    line-height: var(--lh-base);
+    padding-top: calc(var(--lh-base) / 2);
+    background-image: linear-gradient(transparent calc(var(--lh-base) - 1px), rgb(var(--rule)) 0);
+    background-size: 100% var(--lh-base);
+    background-position: 0 calc(var(--lh-base) / 2 + 2px);
+    background-attachment: local;
+  }
+
+  /* The receipt: crumpled paper. The texture is a grey shading map (scripts/paper-texture.py)
+     multiplied over the paper colour, so every paper style crumples the same way. Keep it a raster:
+     html-to-image drops the paper colour when a background SVG contains its own url(). */
+  .receipt-paper {
+    background-color: rgb(var(--r-paper));
+    background-image: url('/paper-crumple.jpg');
+    background-size: 100% auto;
+    background-repeat: repeat-y;
+    background-blend-mode: multiply;
+    /* Arabic falls back from the pixel face to Kufi; match its x-height so lines stay even */
+    font-size-adjust: from-font;
+  }
+  /* Paper swatches: show the bars so green and blue bar read apart from plain paper */
+  .paper-chip {
+    background: rgb(var(--r-paper));
+  }
+  /* The 1970s racing stripe: the one brand device outside the receipt */
+  .stripe {
+    height: 6px;
+    background: linear-gradient(
+      rgb(var(--stamp)) 0 33.4%,
+      rgb(var(--sticky)) 33.4% 66.7%,
+      rgb(var(--ballpoint)) 66.7%
+    );
+  }
+  .receipt-lift {
+    /* Just enough lift to read as a sheet lying on the page */
+    filter: drop-shadow(0 1px 1px rgb(var(--graphite) / 0.12))
+      drop-shadow(0 6px 14px rgb(var(--graphite) / 0.1));
+  }
+  /* The pen line drawn through a finished task, from the start edge */
+  .strike {
+    position: relative;
+  }
+  .strike::after {
+    content: '';
+    position: absolute;
+    inset-inline: -2px;
+    top: 50%;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 160ms ease-out;
+  }
+  [dir='rtl'] .strike::after {
+    transform-origin: right;
+  }
+  .strike[data-done='true']::after {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .strike::after {
+      transition: none;
+    }
+  }
+}
