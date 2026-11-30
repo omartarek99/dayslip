@@ -58,7 +58,7 @@ Sunday, 29 November           ⚙        Brain dump                  ( Today | T
 
 ## Motion
 
-One orchestrated moment: the receipt feeds from the slot in 1.2 s with a stepped ease (thermal printers feed in steps). Any tap or key skips it; reduced motion turns it off. Everything else answers an action: the pen line through a finished task (160 ms, from the start edge), a dragged block lifting, the steps list opening.
+One orchestrated moment: the receipt feeds from the slot in 1.2 s with a smooth ease-out (`cubic-bezier(0.25, 1, 0.5, 1)`), run on the compositor. A stepped "thermal printer" ease was tried and removed: the steps read as stutter. Any tap or key skips it; reduced motion turns it off. Everything else answers an action: the pen line through a finished task (160 ms, from the start edge), a dragged block lifting, the steps list opening.
 
 ## What changed after review
 

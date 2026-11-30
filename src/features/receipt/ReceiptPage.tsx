@@ -1,5 +1,4 @@
-import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { Button, Choice } from '../../components/ui';
@@ -31,49 +30,75 @@ const pref = {
   },
 };
 
-// Thermal printers feed in small steps: an ease-out, quantised.
-const feed = (p: number) => Math.round((1 - (1 - p) ** 3) * 36) / 36;
+// The feed: a continuous ease-out that glides the paper to rest, with the same
+// opening speed as the old stepped "thermal printer" ease (whose steps read as
+// stutter). It runs on the Web Animations API: a `transform` animation with a
+// cubic-bezier is played by the compositor, so the receipt mounting on the main
+// thread at the same moment cannot make it drop frames.
+const FEED_MS = 1200;
+const FEED_EASE = 'cubic-bezier(0.25, 1, 0.5, 1)';
+const FEED_FRAMES: Keyframe[] = [
+  { transform: 'translateY(-100%)' },
+  { transform: 'translateY(0)' },
+];
+
+const prefersReducedMotion = () => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
 
 /** The one orchestrated moment: the receipt feeds out of the slot. Tap or press a key to skip. */
 function Feed({ replay, children }: { replay: string; children: ReactNode }) {
   const { t } = useTranslation();
-  const reduce = useReducedMotion();
-  const controls = useAnimationControls();
+  const slip = useRef<HTMLDivElement>(null);
+  const feeding = useRef<Animation | null>(null);
   const [running, setRunning] = useState(false);
 
-  useEffect(() => {
-    if (reduce) return;
-    let live = true;
+  // A layout effect starts the feed before the browser paints, so the finished
+  // receipt never flashes in place first.
+  useLayoutEffect(() => {
+    const el = slip.current;
+    // No animation support (e.g. tests) or reduced motion: the receipt is simply there.
+    if (!el || typeof el.animate !== 'function' || prefersReducedMotion()) return;
+    const anim = el.animate(FEED_FRAMES, { duration: FEED_MS, easing: FEED_EASE });
+    feeding.current = anim;
     setRunning(true);
-    controls.set({ y: '-100%' });
-    void controls
-      .start({ y: 0, transition: { duration: 1.2, ease: feed } })
-      .then(() => live && setRunning(false));
+    anim.finished.then(
+      // Only the current feed may end the busy state: a replay cancels the old one
+      // after the new one has already started.
+      () => feeding.current === anim && setRunning(false),
+      () => {
+        /* cancelled by a replay or unmount */
+      },
+    );
     return () => {
-      live = false;
+      anim.cancel();
+      if (feeding.current === anim) feeding.current = null;
+      setRunning(false);
     };
-  }, [replay, reduce, controls]);
+  }, [replay]);
 
   useEffect(() => {
     if (!running) return;
-    const skip = () => {
-      controls.stop();
-      controls.set({ y: 0 });
-      setRunning(false);
-    };
+    // Jump to the end; `finished` then resolves and clears the busy state.
+    const skip = () => feeding.current?.finish();
     window.addEventListener('keydown', skip, { once: true });
     window.addEventListener('pointerdown', skip, { once: true });
     return () => {
       window.removeEventListener('keydown', skip);
       window.removeEventListener('pointerdown', skip);
     };
-  }, [running, controls]);
+  }, [running]);
 
   return (
     <div className="overflow-hidden" aria-busy={running}>
-      <motion.div initial={reduce ? false : { y: '-100%' }} animate={controls}>
+      {/* Own layer while feeding, so the receipt's drop shadow is painted once, not every frame */}
+      <div ref={slip} style={{ willChange: running ? 'transform' : undefined }}>
         {children}
-      </motion.div>
+      </div>
       {running && <span className="sr-only">{t('receipt.skip')}</span>}
     </div>
   );
