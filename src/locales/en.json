@@ -60,7 +60,15 @@
     "edit": "Edit “{{title}}”",
     "drag": "Move “{{title}}”",
     "steps": "{{done, number}} of {{total, number}} steps",
-    "settings": "Settings"
+    "settings": "Settings",
+    "days": "Choose a day",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "pickDay": "Plan another day",
+    "backToday": "Back to today",
+    "printPlan": "Print this day's plan",
+    "emptyFuture": "Nothing planned for this day yet.",
+    "planThis": "Plan this day"
   },
   "editor": {
     "title": "Edit task",
@@ -119,7 +127,8 @@
     "overloaded": "Overloaded",
     "off": "Day off",
     "nothing": "Nothing planned",
-    "load": "{{planned}} of {{free}}"
+    "load": "{{planned}} of {{free}}",
+    "planDay": "Plan this day"
   },
   "receipt": {
     "title": "Receipt",
@@ -157,7 +166,8 @@
     "kind": {
       "today": "Day receipt",
       "week": "Week receipt",
-      "month": "Month receipt"
+      "month": "Month receipt",
+      "plan": "Plan receipt"
     },
     "no": "Receipt #{{n}}",
     "printed": "Printed",
@@ -203,7 +213,15 @@
     "archiveEmpty": "Your receipts collect here once you finish a task.",
     "archiveRow": "{{tasks}}, {{time}}",
     "doneCount_one": "{{count, number}} task done",
-    "doneCount_other": "{{count, number}} tasks done"
+    "doneCount_other": "{{count, number}} tasks done",
+    "at": "At",
+    "planned": "Tasks planned",
+    "plannedTime": "Planned time",
+    "freeTime": "Free time",
+    "planClosing": "Payable on the day. No rush yet.",
+    "planEmpty": "Nothing is planned for this day yet.",
+    "planAction": "Plan this day",
+    "anyTime": "Any time"
   },
   "settings": {
     "title": "Settings",

@@ -17,7 +17,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Icon } from '../../components/ui';
 import { cx } from '../../lib/cx';
 import { addDays, fmtDate, fmtDuration, fmtTime, weekday } from '../../lib/dates';
@@ -37,6 +37,12 @@ type Entry =
 export default function Today() {
   const { t } = useTranslation();
   const { today, now } = useClock();
+  // ?date=2026-12-24 opens and plans a future day; anything else shows today.
+  const asked = useSearchParams()[0].get('date');
+  const date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked > today ? asked : today;
+  const isToday = date === today;
+  const navigate = useNavigate();
+  const goTo = (d: string) => navigate(d <= today ? '/' : `/?date=${d}`);
   const { locale, hour12, calendar } = useLocale();
   const tasks = useStore((s) => s.tasks);
   const lastPlan = useStore((s) => s.lastPlan);
@@ -50,12 +56,12 @@ export default function Today() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const day = useMemo(() => tasks.filter((x) => x.date === today), [tasks, today]);
+  const day = useMemo(() => tasks.filter((x) => x.date === date), [tasks, date]);
   const top = useMemo(() => topThree(day), [day]);
   const scheduled = day.filter((x) => x.start !== null);
   const unplanned = day.filter((x) => x.start === null);
   const openScheduled = scheduled.filter((x) => !x.done);
-  const wd = weekday(today);
+  const wd = weekday(date);
   const blocks = mode.blocks.filter((b) => b.days.includes(wd));
 
   const free = plan({
@@ -64,7 +70,7 @@ export default function Today() {
     weekday: wd,
     dayStart: mode.dayStart,
     dayEnd: mode.dayEnd,
-    from: now,
+    from: isToday ? now : 0,
     buffer: 0,
   }).freeMinutes;
 
@@ -89,7 +95,7 @@ export default function Today() {
     if (!over || active.id === over.id) return;
     const from = draggable.indexOf(String(active.id));
     const to = draggable.indexOf(String(over.id));
-    if (from >= 0 && to >= 0) reorder(arrayMove(draggable, from, to));
+    if (from >= 0 && to >= 0) reorder(arrayMove(draggable, from, to), date);
   };
 
   const time = (m: number) => fmtTime(m, locale, hour12);
@@ -103,7 +109,8 @@ export default function Today() {
   // Timeline rows: tasks and fixed blocks in time order, free stretches between them, and the now line.
   const rows: ReactNode[] = [];
   let prevEnd: number | null = null;
-  let nowShown = now < mode.dayStart || now > Math.max(mode.dayEnd, entries.at(-1)?.end ?? 0);
+  let nowShown =
+    !isToday || now < mode.dayStart || now > Math.max(mode.dayEnd, entries.at(-1)?.end ?? 0);
   entries.forEach((e) => {
     if (!nowShown && e.start > now) {
       rows.push(<NowLine key="now" label={t('today.now')} />);
@@ -175,12 +182,17 @@ export default function Today() {
         <header className="flex items-start justify-between gap-4">
           <div>
             <h1 className="font-display text-xl">
-              {fmtDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+              {fmtDate(date, locale, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                ...(isToday ? {} : { year: 'numeric' }),
+              })}
             </h1>
             {calendar && (
               <p className="text-sm text-graphite-soft">
                 {fmtDate(
-                  today,
+                  date,
                   locale,
                   { day: 'numeric', month: 'long', year: 'numeric' },
                   calendar,
@@ -208,7 +220,53 @@ export default function Today() {
           </Link>
         </header>
 
-        {lastPlan?.date === today && (
+        <nav
+          aria-label={t('today.days')}
+          className="-mt-3 flex flex-wrap items-center gap-x-1 gap-y-2 text-sm"
+        >
+          <button
+            type="button"
+            disabled={isToday}
+            onClick={() => goTo(addDays(date, -1))}
+            aria-label={t('today.prevDay')}
+            className="grid size-11 place-items-center disabled:opacity-30"
+          >
+            <Icon name="back" />
+          </button>
+          <button
+            type="button"
+            onClick={() => goTo(addDays(date, 1))}
+            aria-label={t('today.nextDay')}
+            className="grid size-11 place-items-center"
+          >
+            <Icon name="forward" />
+          </button>
+          <label className="flex items-center gap-2">
+            <span className="sr-only">{t('today.pickDay')}</span>
+            <input
+              type="date"
+              className="field min-h-11 w-auto py-1"
+              min={today}
+              value={date}
+              onChange={(e) => e.target.value && goTo(e.target.value)}
+            />
+          </label>
+          {!isToday && (
+            <Link to="/" className="px-2 underline decoration-rule underline-offset-4">
+              {t('today.backToday')}
+            </Link>
+          )}
+          {!isToday && day.length > 0 && (
+            <Link
+              to={`/receipt/${date}`}
+              className="px-2 underline decoration-rule underline-offset-4"
+            >
+              {t('today.printPlan')}
+            </Link>
+          )}
+        </nav>
+
+        {lastPlan?.date === date && (
           <section
             aria-live="polite"
             className="max-w-measure border-s-2 border-graphite ps-3 text-sm"
@@ -246,7 +304,7 @@ export default function Today() {
 
         {day.length === 0 && (
           <section className="space-y-3 py-8">
-            <p className="text-lg">{t('today.empty')}</p>
+            <p className="text-lg">{isToday ? t('today.empty') : t('today.emptyFuture')}</p>
             <Link
               to="/dump"
               className="inline-flex min-h-11 items-center rounded bg-graphite px-4 font-semibold text-paper"
@@ -271,8 +329,8 @@ export default function Today() {
         {unplanned.some((x) => !x.done) && (
           <section className="space-y-3">
             <p>{t('today.unplanned', { count: unplanned.filter((x) => !x.done).length })}</p>
-            <Button variant="primary" onClick={() => planDay()}>
-              {t('today.plan')}
+            <Button variant="primary" onClick={() => planDay(false, date)}>
+              {isToday ? t('today.plan') : t('today.planThis')}
             </Button>
           </section>
         )}

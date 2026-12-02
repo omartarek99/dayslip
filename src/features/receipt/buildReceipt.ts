@@ -11,7 +11,7 @@ export interface ReceiptData {
   from: ISODate;
   to: ISODate;
   /** qty is sub-steps done (0 when the task had none); minutes is the time it took */
-  items: { title: string; qty: number; minutes: number }[];
+  items: { title: string; qty: number; minutes: number; start?: number | null }[];
   focus: number;
   prioritiesDone: number;
   prioritiesTotal: number;
@@ -21,6 +21,8 @@ export interface ReceiptData {
   leftovers: string[];
   streak: number;
   number: string;
+  /** Set on a plan receipt for a future day: what is booked, not what was done */
+  plan?: { free: number };
 }
 
 export function streak(tasks: Task[], today: ISODate) {
@@ -119,5 +121,41 @@ export function sampleReceipt(titles: string[], today: ISODate): ReceiptData {
     leftovers: [left],
     streak: 4,
     number: '0127',
+  };
+}
+
+/** A future day's plan as a receipt: every task booked for that day, in time order. */
+export function buildPlanReceipt(
+  tasks: Task[],
+  date: ISODate,
+  firstDay: ISODate,
+  free: number,
+): ReceiptData {
+  const list = tasks
+    .filter((t) => t.date === date)
+    .sort((a, b) => (a.start ?? 1e9) - (b.start ?? 1e9) || a.order - b.order);
+  const top = topThree(list);
+  return {
+    period: 'today',
+    from: date,
+    to: date,
+    items: list.map((t) => ({
+      title: t.title,
+      qty: t.steps.length,
+      minutes: t.duration,
+      start: t.start,
+    })),
+    focus: list.reduce((m, t) => m + t.duration, 0),
+    prioritiesDone: 0,
+    prioritiesTotal: top.size,
+    priorities: list
+      .filter((t) => top.has(t.id))
+      .sort(byImportance)
+      .map((t) => ({ title: t.title, done: t.done })),
+    rolled: 0,
+    leftovers: [],
+    streak: 0,
+    number: String(Math.max(1, daysBetween(firstDay, date) + 1)).padStart(4, '0'),
+    plan: { free },
   };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Task } from '../../types';
-import { buildReceipt } from './buildReceipt';
+import { buildPlanReceipt, buildReceipt } from './buildReceipt';
 
 const task = (p: Partial<Task>): Task => ({
   id: Math.random().toString(36),
@@ -56,5 +56,26 @@ describe('buildReceipt', () => {
     expect(r.items.map((i) => i.title)).toEqual(['Old', 'Report']);
     expect(r.rolled).toBe(3);
     expect(r.priorities).toEqual([]);
+  });
+});
+
+describe('buildPlanReceipt', () => {
+  it('lists a future day in time order, unscheduled last, with its free time', () => {
+    const day = '2026-12-24';
+    const tasks = [
+      task({ title: 'Wrap gifts', date: day, start: null, duration: 60 }),
+      task({ title: 'Call grandma', date: day, start: 1020, priority: 1 }),
+      task({ title: 'Bake', date: day, start: 600, duration: 90 }),
+      task({ title: 'Other day', date: '2026-12-25' }),
+    ];
+    const r = buildPlanReceipt(tasks, day, '2026-11-01', 300);
+    expect(r.items.map((i) => i.title)).toEqual(['Bake', 'Call grandma', 'Wrap gifts']);
+    expect(r).toMatchObject({
+      focus: 180,
+      plan: { free: 300 },
+      number: '0054',
+      prioritiesTotal: 3,
+    });
+    expect(r.priorities[0]).toEqual({ title: 'Call grandma', done: false });
   });
 });

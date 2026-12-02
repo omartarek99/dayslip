@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui';
 import { cx } from '../../lib/cx';
 import { addDays, fmtDate, fmtDuration, weekday, weekStart } from '../../lib/dates';
@@ -108,6 +109,14 @@ export default function Week() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {d >= today && (
+                  <Link
+                    to={d === today ? '/' : `/?date=${d}`}
+                    className="mb-3 ms-[7.25rem] inline-flex min-h-11 items-center text-sm underline decoration-rule underline-offset-4"
+                  >
+                    {t('week.planDay')}
+                  </Link>
                 )}
               </details>
             </li>

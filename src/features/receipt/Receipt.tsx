@@ -71,10 +71,19 @@ export function Receipt({
           new Date(`${data.to}T12:00:00Z`),
         );
   const closing = t('receipt.closing', { returnObjects: true }) as string[];
-  const line = closing[Math.abs(daysBetween('2026-01-01', data.to)) % closing.length];
-  const cols = showDurations
-    ? 'grid grid-cols-[3.2rem_1fr_auto] gap-x-3'
-    : 'grid grid-cols-[3.2rem_1fr] gap-x-3';
+  const plan = data.plan;
+  const line = plan
+    ? t('receipt.planClosing')
+    : closing[Math.abs(daysBetween('2026-01-01', data.to)) % closing.length];
+  // A plan lists start times in the first column, so it needs room for "10:30 AM"
+  // Whole class names so Tailwind can see them (it cannot read names built from variables)
+  const cols = plan
+    ? showDurations
+      ? 'grid grid-cols-[5.4rem_1fr_auto] gap-x-3'
+      : 'grid grid-cols-[5.4rem_1fr] gap-x-3'
+    : showDurations
+      ? 'grid grid-cols-[3.2rem_1fr_auto] gap-x-3'
+      : 'grid grid-cols-[3.2rem_1fr] gap-x-3';
 
   return (
     <article
@@ -87,7 +96,7 @@ export function Receipt({
         <p className="font-receipt-head text-r-lg font-bold tracking-tight" dir="ltr">
           {t('app.name')}
         </p>
-        <p className="mt-1 text-r-md">{t(`receipt.kind.${data.period}`)}</p>
+        <p className="mt-1 text-r-md">{t(`receipt.kind.${plan ? 'plan' : data.period}`)}</p>
       </header>
 
       <div className="mt-7">
@@ -103,7 +112,7 @@ export function Receipt({
 
       <Rule />
       <div className={cols}>
-        <span>{t('receipt.qty')}</span>
+        <span>{t(plan ? 'receipt.at' : 'receipt.qty')}</span>
         <span>{t('receipt.item')}</span>
         {showDurations && <span className="text-end">{t('receipt.amt')}</span>}
       </div>
@@ -111,7 +120,13 @@ export function Receipt({
       <ol className="space-y-1">
         {data.items.map((item, i) => (
           <li key={i} className={cols}>
-            <span className="tnum">{nf2.format(Math.max(1, item.qty))}</span>
+            <span className="tnum">
+              {plan
+                ? item.start != null
+                  ? fmtTime(item.start, locale, hour12)
+                  : t('receipt.anyTime')
+                : nf2.format(Math.max(1, item.qty))}
+            </span>
             <span className="min-w-0 break-words">{item.title}</span>
             {showDurations && <span className="tnum text-end">{clock(item.minutes)}</span>}
           </li>
@@ -119,19 +134,29 @@ export function Receipt({
       </ol>
       <Rule />
 
-      <dl>
-        <Row label={t('receipt.done')}>{nf.format(data.items.length)}</Row>
-        {showDurations && <Row label={t('receipt.focus')}>{clock(data.focus)}</Row>}
-        <Row label={t('receipt.priorities')}>
-          {t('receipt.of', { done: data.prioritiesDone, total: data.prioritiesTotal })}
-        </Row>
-        {showRolled && (
-          <Row label={t(data.period === 'today' ? 'receipt.rolledToday' : 'receipt.rolledPeriod')}>
-            {nf.format(data.rolled)}
+      {plan ? (
+        <dl>
+          <Row label={t('receipt.planned')}>{nf.format(data.items.length)}</Row>
+          {showDurations && <Row label={t('receipt.plannedTime')}>{clock(data.focus)}</Row>}
+          {showDurations && <Row label={t('receipt.freeTime')}>{clock(plan.free)}</Row>}
+        </dl>
+      ) : (
+        <dl>
+          <Row label={t('receipt.done')}>{nf.format(data.items.length)}</Row>
+          {showDurations && <Row label={t('receipt.focus')}>{clock(data.focus)}</Row>}
+          <Row label={t('receipt.priorities')}>
+            {t('receipt.of', { done: data.prioritiesDone, total: data.prioritiesTotal })}
           </Row>
-        )}
-        <Row label={t('receipt.streak')}>{t('receipt.days', { count: data.streak })}</Row>
-      </dl>
+          {showRolled && (
+            <Row
+              label={t(data.period === 'today' ? 'receipt.rolledToday' : 'receipt.rolledPeriod')}
+            >
+              {nf.format(data.rolled)}
+            </Row>
+          )}
+          <Row label={t('receipt.streak')}>{t('receipt.days', { count: data.streak })}</Row>
+        </dl>
+      )}
 
       {data.priorities.length > 0 && (
         <>

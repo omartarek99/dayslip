@@ -84,7 +84,15 @@
     "edit": "عدّل «{{title}}»",
     "drag": "انقل «{{title}}»",
     "steps": "الخطوات: {{done, number}} من {{total, number}}",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "days": "اختر يومًا",
+    "prevDay": "اليوم السابق",
+    "nextDay": "اليوم التالي",
+    "pickDay": "خطّط يومًا آخر",
+    "backToday": "عُد إلى اليوم",
+    "printPlan": "اطبع خطة هذا اليوم",
+    "emptyFuture": "لا شيء في خطة هذا اليوم بعد.",
+    "planThis": "خطّط هذا اليوم"
   },
   "editor": {
     "title": "تعديل المهمة",
@@ -155,7 +163,8 @@
     "overloaded": "مزدحم",
     "off": "يوم عطلة",
     "nothing": "لا شيء في الخطة",
-    "load": "{{planned}} من {{free}}"
+    "load": "{{planned}} من {{free}}",
+    "planDay": "خطّط هذا اليوم"
   },
   "receipt": {
     "title": "الإيصال",
@@ -193,7 +202,8 @@
     "kind": {
       "today": "إيصال اليوم",
       "week": "إيصال الأسبوع",
-      "month": "إيصال الشهر"
+      "month": "إيصال الشهر",
+      "plan": "إيصال خطة"
     },
     "no": "إيصال رقم {{n}}",
     "printed": "وقت الطباعة",
@@ -247,7 +257,15 @@
     "doneCount_two": "مهمتان منجزتان",
     "doneCount_few": "{{count, number}} مهام منجزة",
     "doneCount_many": "{{count, number}} مهمة منجزة",
-    "doneCount_other": "{{count, number}} مهمة منجزة"
+    "doneCount_other": "{{count, number}} مهمة منجزة",
+    "at": "الساعة",
+    "planned": "مهام مخطّطة",
+    "plannedTime": "الوقت المخطّط",
+    "freeTime": "الوقت المتاح",
+    "planClosing": "يُستحق في يومه. لا عجلة الآن.",
+    "planEmpty": "لا شيء في خطة هذا اليوم بعد.",
+    "planAction": "خطّط هذا اليوم",
+    "anyTime": "أي وقت"
   },
   "settings": {
     "title": "الإعدادات",

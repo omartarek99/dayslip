@@ -5,10 +5,19 @@ import { Button, Choice } from '../../components/ui';
 import { cx } from '../../lib/cx';
 import { LANGS, localeFor } from '../../lib/i18n';
 import { downloadBlob } from '../../lib/storage';
-import { useClock, useLocale, useStore } from '../../store';
+import { weekday } from '../../lib/dates';
+import { useActiveMode, useClock, useLocale, useStore } from '../../store';
+import { plan } from '../planner/schedule';
 import { notify } from '../../store/notice';
 import type { Lang } from '../../types';
-import { buildReceipt, PAPERS, sampleReceipt, type Paper, type Period } from './buildReceipt';
+import {
+  buildPlanReceipt,
+  buildReceipt,
+  PAPERS,
+  sampleReceipt,
+  type Paper,
+  type Period,
+} from './buildReceipt';
 import { printReceipt, receiptPng, shareOrDownload, type PrintSize } from './export';
 import { Receipt } from './Receipt';
 
@@ -127,13 +136,27 @@ export default function ReceiptPage() {
   const capture = useRef<HTMLDivElement>(null);
   // /receipt/2026-11-28 reprints that day from the tasks as they are now
   const param = useParams().date;
-  const day = param && /^\d{4}-\d{2}-\d{2}$/.test(param) && param <= today ? param : null;
+  const day = param && /^\d{4}-\d{2}-\d{2}$/.test(param) ? param : null;
+  // A day still to come prints its plan instead of what was done
+  const isPlan = day !== null && day > today;
+  const mode = useActiveMode();
   const shownPeriod = day ? 'today' : period;
 
-  const real = useMemo(
-    () => buildReceipt(tasks, shownPeriod, day ?? today, weekStartsOn, firstDay, rolled),
-    [tasks, shownPeriod, day, today, weekStartsOn, firstDay, rolled],
-  );
+  const real = useMemo(() => {
+    if (!isPlan)
+      return buildReceipt(tasks, shownPeriod, day ?? today, weekStartsOn, firstDay, rolled);
+    const open = tasks.filter((x) => x.date === day && !x.done && x.start !== null);
+    const free = plan({
+      tasks: open.map((x) => ({ ...x, time: x.start })),
+      blocks: mode.blocks,
+      weekday: weekday(day),
+      dayStart: mode.dayStart,
+      dayEnd: mode.dayEnd,
+      from: 0,
+      buffer: 0,
+    }).freeMinutes;
+    return buildPlanReceipt(tasks, day, firstDay, free);
+  }, [tasks, shownPeriod, day, today, weekStartsOn, firstDay, rolled, isPlan, mode]);
   // Built from the tasks on every change, so ticking off, editing or adding a task reprints it.
   // The sample steps aside as soon as there is real work to print.
   const hasReal = real.items.length > 0 || real.leftovers.length > 0;
@@ -183,10 +206,19 @@ export default function ReceiptPage() {
       <div className="space-y-4">
         {heading}
         {!day && <PeriodChoice value={period} onChange={setPeriod} />}
-        <p className="text-lg">{t('receipt.empty')}</p>
-        <Button variant="primary" onClick={() => setSample(true)}>
-          {t('receipt.sample')}
-        </Button>
+        <p className="text-lg">{isPlan ? t('receipt.planEmpty') : t('receipt.empty')}</p>
+        {isPlan ? (
+          <Link
+            to={`/?date=${day}`}
+            className="inline-flex min-h-11 items-center rounded bg-graphite px-4 font-semibold text-paper"
+          >
+            {t('receipt.planAction')}
+          </Link>
+        ) : (
+          <Button variant="primary" onClick={() => setSample(true)}>
+            {t('receipt.sample')}
+          </Button>
+        )}
       </div>
     );
 

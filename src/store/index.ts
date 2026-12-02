@@ -40,8 +40,9 @@ interface Actions {
   updateTask: (id: string, patch: Partial<Task>) => void;
   toggleDone: (id: string) => void;
   deleteTask: (id: string) => void;
-  planDay: (keepOrder?: boolean) => void;
-  reorder: (ids: string[]) => void;
+  /** Plans `date` (today when omitted). Today starts from now; a future day from its first hour. */
+  planDay: (keepOrder?: boolean, date?: ISODate) => void;
+  reorder: (ids: string[], date?: ISODate) => void;
   newDay: (today: ISODate) => void;
   setSettings: (patch: Partial<Settings>) => void;
   setMode: (mode: ScheduleMode) => void;
@@ -170,9 +171,10 @@ export const useStore = create<Data & Actions>()(
 
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
 
-      planDay: (keepOrder = false) => {
+      planDay: (keepOrder = false, date) => {
         const s = get();
-        const { today, now } = useClock.getState();
+        const { today: now0, now } = useClock.getState();
+        const today = date && date > now0 ? date : now0;
         const mode = s.modes.find((m) => m.id === s.activeModeId) ?? s.modes[0];
         const open = s.tasks.filter((t) => t.date === today && !t.done);
         const r = plan({
@@ -181,7 +183,7 @@ export const useStore = create<Data & Actions>()(
           weekday: weekday(today),
           dayStart: mode.dayStart,
           dayEnd: mode.dayEnd,
-          from: roundUp5(now),
+          from: today === now0 ? roundUp5(now) : 0,
           buffer: s.settings.buffer,
           keepOrder,
         });
@@ -210,12 +212,12 @@ export const useStore = create<Data & Actions>()(
         });
       },
 
-      reorder: (ids) => {
+      reorder: (ids, date) => {
         const index = new Map(ids.map((id, i) => [id, i]));
         set((s) => ({
           tasks: s.tasks.map((t) => (index.has(t.id) ? { ...t, order: index.get(t.id)! } : t)),
         }));
-        get().planDay(true);
+        get().planDay(true, date);
       },
 
       newDay: (today) =>
