@@ -8,6 +8,7 @@ import {
   FadeUpStagger,
   FanCarousel,
   SpinCarousel,
+  WheelCarousel,
 } from '../../../animations';
 import { Button } from '../../components/ui';
 import { SITE } from '../../config';
@@ -240,6 +241,32 @@ export default function MemoriesPage() {
                       <figcaption className="truncate pt-0.5 text-center font-receipt text-r-sm uppercase text-receipt-ink">
                         {m.caption || '\u00a0'}
                       </figcaption>
+                    </figure>
+                  ))}
+                />
+              </div>
+            </section>
+          )}
+
+          {day.length >= 3 && (
+            <section className="space-y-2">
+              <h2 className="text-lg font-semibold">{t('memories.wheel')}</h2>
+              <p className="text-sm text-graphite-soft">{t('memories.wheelHint')}</p>
+              <div dir="ltr" className="overflow-hidden">
+                <WheelCarousel
+                  key={day.length}
+                  label={t('memories.wheel')}
+                  cardWidth={Math.min(120, Math.round(window.innerWidth * 0.27))}
+                  radius={Math.min(140, Math.round(window.innerWidth * 0.3))}
+                  aspect={0.8}
+                  items={day.map((m) => (
+                    <figure key={m.id} className="memory-print h-full">
+                      <img
+                        src={m.url}
+                        alt={m.caption}
+                        draggable={false}
+                        className="h-full w-full object-cover"
+                      />
                     </figure>
                   ))}
                 />

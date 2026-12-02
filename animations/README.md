@@ -53,6 +53,7 @@ The site's duration scale is 0.2 / 0.3 / 0.4 / 0.5 / 0.6 / 0.8 / 1 / 1.2 / 1.6 s
 ### Added for Dayslip
 
 - **Spinning carousel** (`SpinCarousel`): a 3D ring of cards that turns on its own (one turn per `seconds`, default 30). Pointer over it or focus pauses it; drag spins it and it coasts, then settles on the nearest card (0.6s `drift`); arrow keys step one card. Reduced motion: no auto-spin, steps are instant. Not from annnimate.com; it reuses the library's easing.
+- **Photo wheel** (`WheelCarousel`): cards on a wheel seen face-on, staying upright like Ferris-wheel cars. The card passing the top grows (0.72× to 1.12×) and comes to the front. Turns on its own (one turn per `seconds`, default 40); pointer or focus pauses it; drag sideways spins it and it settles with a card at the top (0.7s `drift`); arrow keys step. Reduced motion: no auto-spin, instant steps.
 
 ### Seen on the site but not rebuilt
 
