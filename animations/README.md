@@ -50,6 +50,10 @@ The site's duration scale is 0.2 / 0.3 / 0.4 / 0.5 / 0.6 / 0.8 / 1 / 1.2 / 1.6 s
 | 14 | **Pop (popover/modal)** | Scale 0.96 → 1, drops 20px, unblurs | On mount | 0.4s `expoOut` | `.anim-pop` | Off |
 | 15 | **Pulse badge** | Gentle scale/opacity breathing on a "new" badge | Always | 2s ease-in-out | `.anim-pulse` | Off |
 
+### Added for Dayslip
+
+- **Spinning carousel** (`SpinCarousel`): a 3D ring of cards that turns on its own (one turn per `seconds`, default 30). Pointer over it or focus pauses it; drag spins it and it coasts, then settles on the nearest card (0.6s `drift`); arrow keys step one card. Reduced motion: no auto-spin, steps are instant. Not from annnimate.com; it reuses the library's easing.
+
 ### Seen on the site but not rebuilt
 
 - **Smooth scroll:** the site uses Lenis with `lerp: 0.2`. If you want it, run `npm i lenis` and add `new Lenis({ lerp: 0.2 })` with a `requestAnimationFrame` loop (about 6 lines). It was left out because it hijacks scrolling for the whole app; add it only if a page really needs it.

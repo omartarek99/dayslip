@@ -325,6 +325,8 @@
     "added_one": "{{count, number}} photo added",
     "added_other": "{{count, number}} photos added",
     "count_one": "{{count, number}} photo",
-    "count_other": "{{count, number}} photos"
+    "count_other": "{{count, number}} photos",
+    "spin": "Spin the reel",
+    "spinHint": "It turns on its own. Drag to spin it, hold the pointer over it to stop, or use the arrow keys."
   }
 }

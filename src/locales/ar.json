@@ -377,6 +377,8 @@
     "count_two": "صورتان",
     "count_few": "{{count, number}} صور",
     "count_many": "{{count, number}} صورة",
-    "count_other": "{{count, number}} صورة"
+    "count_other": "{{count, number}} صورة",
+    "spin": "أدِر البكرة",
+    "spinHint": "تدور وحدها. اسحب لتدويرها، وضع المؤشر فوقها لإيقافها، أو استخدم الأسهم."
   }
 }

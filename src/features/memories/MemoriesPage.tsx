@@ -7,6 +7,7 @@ import {
   DigitRoller,
   FadeUpStagger,
   FanCarousel,
+  SpinCarousel,
 } from '../../../animations';
 import { Button } from '../../components/ui';
 import { SITE } from '../../config';
@@ -217,6 +218,34 @@ export default function MemoriesPage() {
               {t('memories.share')}
             </Button>
           </div>
+
+          {day.length >= 3 && (
+            <section className="space-y-2">
+              <h2 className="text-lg font-semibold">{t('memories.spin')}</h2>
+              <p className="text-sm text-graphite-soft">{t('memories.spinHint')}</p>
+              <div dir="ltr">
+                <SpinCarousel
+                  key={day.length}
+                  label={t('memories.spin')}
+                  cardWidth={Math.min(170, Math.round(window.innerWidth * 0.42))}
+                  aspect={0.8}
+                  items={day.map((m) => (
+                    <figure key={m.id} className="memory-print h-full">
+                      <img
+                        src={m.url}
+                        alt={m.caption}
+                        draggable={false}
+                        className="h-[calc(100%-1.5rem)] w-full object-cover"
+                      />
+                      <figcaption className="truncate pt-0.5 text-center font-receipt text-r-sm uppercase text-receipt-ink">
+                        {m.caption || '\u00a0'}
+                      </figcaption>
+                    </figure>
+                  ))}
+                />
+              </div>
+            </section>
+          )}
 
           {day.length > 1 && (
             <section className="space-y-2">
