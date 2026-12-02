@@ -68,6 +68,37 @@
     /* Arabic falls back from the pixel face to Kufi; match its x-height so lines stay even */
     font-size-adjust: from-font;
   }
+  /* Memory prints: a white border like a photo print, with a strip of tape on top */
+  .memory-print {
+    position: relative;
+    background: #fff;
+    padding: 6px 6px 8px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.18),
+      0 6px 14px -6px rgb(0 0 0 / 0.3);
+  }
+  .memory-print::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 42px;
+    height: 14px;
+    translate: -50% 0;
+    rotate: -3deg;
+    background: rgb(var(--sticky) / 0.55);
+  }
+  /* Three prints: a wide one on top; more: a hero print with a mosaic around it */
+  .collage-3 > :first-child {
+    grid-column: span 2;
+  }
+  .collage-many > :first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  .collage-many > :first-child figure {
+    height: 100%;
+  }
   /* Paper swatches: show the bars so green and blue bar read apart from plain paper */
   .paper-chip {
     background: rgb(var(--r-paper));

@@ -16,6 +16,7 @@ import { useStore } from './store';
 // The receipt (motion, image export, barcode) and settings load on first visit, not up front.
 const ReceiptPage = lazy(() => import('./features/receipt/ReceiptPage'));
 const Archive = lazy(() => import('./features/receipt/Archive'));
+const MemoriesPage = lazy(() => import('./features/memories/MemoriesPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 
 const { lang, theme } = useStore.getState().settings;
@@ -33,6 +34,7 @@ const router = createBrowserRouter(
         { path: 'receipt', element: <ReceiptPage /> },
         { path: 'receipt/:date', element: <ReceiptPage /> },
         { path: 'receipts', element: <Archive /> },
+        { path: 'memories', element: <MemoriesPage /> },
         { path: 'settings', element: <SettingsPage /> },
         { path: '*', element: <Navigate to="/" replace /> },
       ],

@@ -23,6 +23,7 @@ function Nav({ rail }: { rail?: boolean }) {
     ...(rail
       ? [
           ['/receipts', 'archive'],
+          ['/memories', 'memories'],
           ['/settings', 'settings'],
         ]
       : []),

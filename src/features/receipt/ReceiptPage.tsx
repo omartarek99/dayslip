@@ -198,6 +198,9 @@ export default function ReceiptPage() {
       <Link to="/receipts" className="text-sm underline decoration-rule underline-offset-4">
         {day ? t('receipt.allReceipts') : t('receipt.archive')}
       </Link>
+      <Link to="/memories" className="text-sm underline decoration-rule underline-offset-4">
+        {t('nav.memories')}
+      </Link>
     </div>
   );
 

@@ -11,7 +11,8 @@
     "dump": "Brain dump",
     "receipt": "Receipt",
     "settings": "Settings",
-    "archive": "Past receipts"
+    "archive": "Past receipts",
+    "memories": "Memories"
   },
   "day": {
     "today": "Today",
@@ -297,5 +298,33 @@
     "synced": "Saved to your account",
     "error": "Your account can't be reached. Your tasks are safe on this device and save when the connection is back.",
     "signInError": "Sign-in didn't finish. Try again, and allow the pop-up if your browser blocks it."
+  },
+  "memories": {
+    "title": "Memories",
+    "intro": "Keep the photos from a day. They print as a slip you can save or share.",
+    "day": "Day",
+    "add": "Add photos",
+    "adding": "Adding photos",
+    "local": "Photos stay on this device. They aren't saved to your account.",
+    "empty": "No memories for this day yet. Add a few photos.",
+    "slip": "Memory slip",
+    "notes": "Notes",
+    "photos": "Photos",
+    "closing": "Developed with care. Keep in a dry place.",
+    "save": "Save slip",
+    "saved": "Slip saved",
+    "share": "Share",
+    "shared": "Slip shared",
+    "flip": "Flip through",
+    "flipHint": "Drag sideways, tap a print, or use the arrow keys.",
+    "caption": "Caption for this photo",
+    "remove": "Remove",
+    "removed": "Photo removed",
+    "error": "Some files couldn't be read as photos.",
+    "otherDays": "Other days",
+    "added_one": "{{count, number}} photo added",
+    "added_other": "{{count, number}} photos added",
+    "count_one": "{{count, number}} photo",
+    "count_other": "{{count, number}} photos"
   }
 }
