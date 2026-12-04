@@ -26,7 +26,10 @@ export default function Archive() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="font-display text-xl">{t('receipt.archiveTitle')}</h1>
-        <Link to="/receipt" className="text-sm underline decoration-rule underline-offset-4">
+        <Link
+          to="/receipt"
+          className="inline-flex min-h-11 items-center text-sm underline decoration-rule underline-offset-4"
+        >
           {t('receipt.title')}
         </Link>
       </header>

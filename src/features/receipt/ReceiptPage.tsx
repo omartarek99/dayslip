@@ -225,20 +225,32 @@ export default function ReceiptPage() {
   };
 
   const heading = (
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <header>
       <h1 className="font-display text-xl">{t('receipt.title')}</h1>
-      <Link to="/receipts" className="text-sm underline decoration-rule underline-offset-4">
-        {day ? t('receipt.allReceipts') : t('receipt.archive')}
-      </Link>
-      <Link to="/memories" className="text-sm underline decoration-rule underline-offset-4">
-        {t('nav.memories')}
-      </Link>
-      {firebaseConfigured && (
-        <Link to="/board" className="text-sm underline decoration-rule underline-offset-4">
-          {t('nav.board')}
+      {/* Related pages in one row under the title: stays tidy from 320 px phones to wide screens */}
+      <nav className="-ms-0.5 flex flex-wrap gap-x-4">
+        <Link
+          to="/receipts"
+          className="inline-flex min-h-11 items-center text-sm underline decoration-rule underline-offset-4"
+        >
+          {day ? t('receipt.allReceipts') : t('receipt.archive')}
         </Link>
-      )}
-    </div>
+        <Link
+          to="/memories"
+          className="inline-flex min-h-11 items-center text-sm underline decoration-rule underline-offset-4"
+        >
+          {t('nav.memories')}
+        </Link>
+        {firebaseConfigured && (
+          <Link
+            to="/board"
+            className="inline-flex min-h-11 items-center text-sm underline decoration-rule underline-offset-4"
+          >
+            {t('nav.board')}
+          </Link>
+        )}
+      </nav>
+    </header>
   );
 
   if (!hasReal && !showSample)
@@ -359,7 +371,10 @@ export default function ReceiptPage() {
             ))}
             {!name && (
               <p className="text-xs text-graphite-soft">
-                <Link to="/settings" className="underline underline-offset-4">
+                <Link
+                  to="/settings"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                >
                   {t('receipt.nameHint')}
                 </Link>
               </p>

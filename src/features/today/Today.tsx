@@ -278,14 +278,17 @@ export default function Today() {
             />
           </label>
           {!isToday && (
-            <Link to="/" className="px-2 underline decoration-rule underline-offset-4">
+            <Link
+              to="/"
+              className="inline-flex min-h-11 items-center px-2 underline decoration-rule underline-offset-4"
+            >
               {t('today.backToday')}
             </Link>
           )}
           {!isToday && day.length > 0 && (
             <Link
               to={`/receipt/${date}`}
-              className="px-2 underline decoration-rule underline-offset-4"
+              className="inline-flex min-h-11 items-center px-2 underline decoration-rule underline-offset-4"
             >
               {t('today.printPlan')}
             </Link>
