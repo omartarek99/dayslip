@@ -2,7 +2,8 @@ import {
   closestCenter,
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -15,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type KeyboardEventHandler, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Icon } from '../../components/ui';
@@ -27,6 +28,8 @@ import type { FixedBlock, Task } from '../../types';
 import { plan, topThree } from '../planner/schedule';
 import { TaskEditor } from './TaskEditor';
 
+/** When the last drag ended, so the click that ends a drag doesn't tick the task off */
+let lastDragEnd = 0;
 const PX_PER_MIN = 1.2;
 const height = (min: number) => Math.max(52, min * PX_PER_MIN);
 
@@ -51,15 +54,21 @@ export default function Today() {
   const mode = useActiveMode();
   const [editing, setEditing] = useState<{ task: Task; steps?: boolean } | null>(null);
   const [showMoved, setShowMoved] = useState(false);
+  // After you drag unplanned tasks, planning keeps your order instead of sorting by priority
+  const [ownOrder, setOwnOrder] = useState(false);
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    // The whole task drags: a mouse after a few pixels (so a click still ticks it off),
+    // a finger after a short hold (so a swipe still scrolls the page).
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const day = useMemo(() => tasks.filter((x) => x.date === date), [tasks, date]);
   const top = useMemo(() => topThree(day), [day]);
   const scheduled = day.filter((x) => x.start !== null);
-  const unplanned = day.filter((x) => x.start === null);
+  const unplanned = day.filter((x) => x.start === null).sort((a, b) => a.order - b.order);
+  const unplannedIds = unplanned.filter((x) => !x.done).map((x) => x.id);
   const openScheduled = scheduled.filter((x) => !x.done);
   const wd = weekday(date);
   const blocks = mode.blocks.filter((b) => b.days.includes(wd));
@@ -88,14 +97,30 @@ export default function Today() {
       end: block.start + block.duration,
     })),
   ].sort((a, b) => a.start - b.start);
-  const draggable = scheduled.filter((x) => !x.done && x.time === null).map((x) => x.id);
+  // In the order they appear on the timeline, so a drop lands where it looks like it will
+  const draggable = scheduled
+    .filter((x) => !x.done && x.time === null)
+    .sort((a, b) => a.start! - b.start!)
+    .map((x) => x.id);
   const titleOf = (id: unknown) => tasks.find((x) => x.id === id)?.title ?? '';
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    lastDragEnd = Date.now();
     if (!over || active.id === over.id) return;
-    const from = draggable.indexOf(String(active.id));
-    const to = draggable.indexOf(String(over.id));
-    if (from >= 0 && to >= 0) reorder(arrayMove(draggable, from, to), date);
+    // A planned task re-plans the day in the new order; an unplanned one just takes its new place,
+    // and "Plan my day" then follows that order.
+    for (const [list, replan] of [
+      [draggable, true],
+      [unplannedIds, false],
+    ] as const) {
+      const from = list.indexOf(String(active.id));
+      const to = list.indexOf(String(over.id));
+      if (from >= 0 && to >= 0) {
+        reorder(arrayMove([...list], from, to), date, replan);
+        if (!replan) setOwnOrder(true);
+        return;
+      }
+    }
   };
 
   const time = (m: number) => fmtTime(m, locale, hour12);
@@ -162,6 +187,7 @@ export default function Today() {
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={onDragEnd}
+      onDragCancel={() => (lastDragEnd = Date.now())}
       accessibility={{
         screenReaderInstructions: { draggable: t('dnd.instructions') },
         announcements: {
@@ -329,23 +355,26 @@ export default function Today() {
         {unplanned.some((x) => !x.done) && (
           <section className="space-y-3">
             <p>{t('today.unplanned', { count: unplanned.filter((x) => !x.done).length })}</p>
-            <Button variant="primary" onClick={() => planDay(false, date)}>
+            <Button variant="primary" onClick={() => planDay(ownOrder, date)}>
               {isToday ? t('today.plan') : t('today.planThis')}
             </Button>
           </section>
         )}
 
         {unplanned.length > 0 && (
-          <ul className="space-y-2">
-            {unplanned.map((x) => (
-              <TaskRow
-                key={x.id}
-                task={x}
-                top={top.has(x.id)}
-                onEdit={(steps) => setEditing({ task: x, steps })}
-              />
-            ))}
-          </ul>
+          <SortableContext items={unplannedIds} strategy={verticalListSortingStrategy}>
+            <ul className="space-y-2">
+              {unplanned.map((x) => (
+                <TaskRow
+                  key={x.id}
+                  task={x}
+                  top={top.has(x.id)}
+                  draggable={unplannedIds.includes(x.id)}
+                  onEdit={(steps) => setEditing({ task: x, steps })}
+                />
+              ))}
+            </ul>
+          </SortableContext>
         )}
 
         {entries.length > 0 && (
@@ -401,6 +430,9 @@ function TaskRow({
     id: task.id,
     disabled: !draggable,
   });
+  // Pointer and touch start a drag anywhere on the block; the keyboard only from the grip,
+  // so Enter and Space on the task itself still tick it off.
+  const { onKeyDown: dragKeys, ...dragPointer } = (draggable ? listeners : undefined) ?? {};
   const stepsDone = task.steps.filter((s) => s.done).length;
   const meta = top ? 'text-sticky-ink' : 'text-graphite-soft';
 
@@ -430,14 +462,17 @@ function TaskRow({
           className={cx(
             'flex rounded-sm',
             top ? 'border-2 border-sticky bg-sticky text-sticky-ink' : 'border-2 border-graphite',
+            draggable && 'cursor-grab select-none active:cursor-grabbing',
             isDragging && 'shadow-lift',
           )}
           style={{ minHeight: label === undefined ? 52 : height(task.duration) }}
+          {...dragPointer}
         >
           <button
             type="button"
             aria-pressed={task.done}
-            onClick={() => toggleDone(task.id)}
+            // A drag ends with a click on the same block; don't count that as ticking it off
+            onClick={() => Date.now() - lastDragEnd > 300 && toggleDone(task.id)}
             className="flex min-w-0 flex-1 flex-col items-start gap-0.5 px-3 py-2 text-start"
           >
             <span
@@ -470,7 +505,7 @@ function TaskRow({
             <button
               type="button"
               {...attributes}
-              {...listeners}
+              onKeyDown={dragKeys as KeyboardEventHandler<HTMLButtonElement> | undefined}
               aria-label={t('today.drag', { title: task.title })}
               className={cx('grid w-11 cursor-grab touch-none place-items-center', meta)}
             >

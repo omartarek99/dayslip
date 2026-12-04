@@ -42,7 +42,8 @@ interface Actions {
   deleteTask: (id: string) => void;
   /** Plans `date` (today when omitted). Today starts from now; a future day from its first hour. */
   planDay: (keepOrder?: boolean, date?: ISODate) => void;
-  reorder: (ids: string[], date?: ISODate) => void;
+  /** Sets your order; re-plans the day unless `replan` is false (tasks not planned yet). */
+  reorder: (ids: string[], date?: ISODate, replan?: boolean) => void;
   newDay: (today: ISODate) => void;
   setSettings: (patch: Partial<Settings>) => void;
   setMode: (mode: ScheduleMode) => void;
@@ -212,12 +213,12 @@ export const useStore = create<Data & Actions>()(
         });
       },
 
-      reorder: (ids, date) => {
+      reorder: (ids, date, replan = true) => {
         const index = new Map(ids.map((id, i) => [id, i]));
         set((s) => ({
           tasks: s.tasks.map((t) => (index.has(t.id) ? { ...t, order: index.get(t.id)! } : t)),
         }));
-        get().planDay(true, date);
+        if (replan) get().planDay(true, date);
       },
 
       newDay: (today) =>
