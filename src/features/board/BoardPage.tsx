@@ -4,15 +4,16 @@ import { Link, useParams } from 'react-router-dom';
 import { FadeUpStagger } from '../../../animations';
 import { Button, Icon } from '../../components/ui';
 import { fmtDate } from '../../lib/dates';
-import type { Board, BoardReceipt } from '../../lib/board';
+import type { Board, BoardMemories, BoardReceipt } from '../../lib/board';
 import { useLocale } from '../../store';
 import { firebaseConfigured, useAccount } from '../../store/account';
 import { notify } from '../../store/notice';
+import { MemoryShow } from '../memories/Showcase';
 import { Receipt } from '../receipt/Receipt';
 
 type State =
   | { status: 'loading' | 'signed-out' | 'private' | 'error' }
-  | { status: 'ready'; board: Board; receipts: BoardReceipt[] };
+  | { status: 'ready'; board: Board; receipts: BoardReceipt[]; memories: BoardMemories[] };
 
 const slip = (r: BoardReceipt) => (
   <Receipt
@@ -28,7 +29,8 @@ const slip = (r: BoardReceipt) => (
   />
 );
 
-/** A wall of receipts. /board is yours (signed in); /board/<id> is anyone's board they made public. */
+/** A showcase in two parts, receipts and memories. /board is yours (signed in); /board/<id> is
+ *  anyone's they made public. */
 export default function BoardPage() {
   const { t } = useTranslation();
   const { locale } = useLocale();
@@ -48,9 +50,9 @@ export default function BoardPage() {
     setState({ status: 'loading' });
     import('../../lib/board')
       .then((m) => m.loadBoard(owner))
-      .then(({ board, receipts }) => {
+      .then(({ board, receipts, memories }) => {
         if (!live) return;
-        setState({ status: 'ready', board, receipts });
+        setState({ status: 'ready', board, receipts, memories });
         setName(board.name || user?.name.split(' ')[0] || '');
       })
       .catch(
@@ -70,6 +72,7 @@ export default function BoardPage() {
 
   const board = state.status === 'ready' ? state.board : null;
   const receipts = state.status === 'ready' ? state.receipts : [];
+  const memories = state.status === 'ready' ? state.memories : [];
   const shareUrl = owner ? `${location.origin}/board/${owner}` : '';
 
   const saveBoard = async (patch: Partial<Board>) => {
@@ -94,6 +97,18 @@ export default function BoardPage() {
     }
   };
 
+  const removeDay = async (m: BoardMemories) => {
+    try {
+      await (await import('../../lib/board')).unpinMemories(m.date);
+      setState((s) =>
+        s.status === 'ready' ? { ...s, memories: s.memories.filter((x) => x.id !== m.id) } : s,
+      );
+      notify(t('board.removed'));
+    } catch {
+      notify(t('board.error'));
+    }
+  };
+
   const title =
     mine || !param
       ? t('board.title')
@@ -107,7 +122,8 @@ export default function BoardPage() {
         <h1 className="font-display text-xl">{title}</h1>
         {state.status === 'ready' && (
           <p className="text-sm text-graphite-soft">
-            {t('board.count', { count: receipts.length })}
+            {t('board.count', { count: receipts.length })} ·{' '}
+            {t('board.memCount', { count: memories.length })}
           </p>
         )}
       </header>
@@ -172,8 +188,9 @@ export default function BoardPage() {
         </section>
       )}
 
+      {state.status === 'ready' && <h2 className="font-display text-lg">{t('board.receipts')}</h2>}
       {state.status === 'ready' && receipts.length === 0 && (
-        <p className="max-w-measure text-lg">{mine ? t('board.empty') : t('board.emptyTheirs')}</p>
+        <p className="max-w-measure">{mine ? t('board.empty') : t('board.emptyTheirs')}</p>
       )}
 
       {receipts.length > 0 && (
@@ -223,6 +240,48 @@ export default function BoardPage() {
             </div>
           ))}
         </FadeUpStagger>
+      )}
+
+      {state.status === 'ready' && (
+        <section className="space-y-6 border-t border-rule pt-6">
+          <h2 className="font-display text-lg">{t('board.memories')}</h2>
+          {memories.length === 0 && (
+            <p className="max-w-measure">
+              {mine ? t('board.emptyMemories') : t('board.emptyMemoriesTheirs')}
+            </p>
+          )}
+          {memories.map((m) => (
+            <article key={m.id} className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-semibold">
+                  {fmtDate(m.date, locale, {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </h3>
+                {mine && (
+                  <button
+                    type="button"
+                    onClick={() => void removeDay(m)}
+                    className="min-h-11 px-1 text-xs text-stamp underline underline-offset-4"
+                  >
+                    {t('board.remove')}
+                  </button>
+                )}
+              </div>
+              <MemoryShow
+                style={m.style}
+                photos={m.photos.map((p, i) => ({
+                  id: `${m.id}-${i}`,
+                  url: p.src,
+                  caption: p.caption,
+                }))}
+              />
+            </article>
+          ))}
+        </section>
       )}
 
       {param && !mine && (

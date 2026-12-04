@@ -13,7 +13,7 @@
     "settings": "Settings",
     "archive": "Past receipts",
     "memories": "Memories",
-    "board": "My board"
+    "board": "Showcase"
   },
   "day": {
     "today": "Today",
@@ -306,7 +306,7 @@
     "day": "Day",
     "add": "Add photos",
     "adding": "Adding photos",
-    "local": "Photos stay on this device. They aren't saved to your account.",
+    "local": "Photos stay on this device unless you put a day on your board.",
     "empty": "No memories for this day yet. Add a few photos.",
     "slip": "Memory slip",
     "notes": "Notes",
@@ -330,19 +330,31 @@
     "spin": "Spin the reel",
     "spinHint": "It turns on its own. Drag to spin it, hold the pointer over it to stop, or use the arrow keys.",
     "wheel": "Photo wheel",
-    "wheelHint": "The photo at the top is the one in focus. Drag sideways to turn the wheel, hold the pointer over it to stop, or use the arrow keys."
+    "wheelHint": "The photo at the top is the one in focus. Drag sideways to turn the wheel, hold the pointer over it to stop, or use the arrow keys.",
+    "boardTitle": "Show on my board",
+    "boardHint": "Puts this day's photos on your showcase, in the animation you pick. A smaller copy of each photo is saved to your account.",
+    "boardStyle": "Show them as",
+    "boardAdded": "Added to your board",
+    "boardSome_one": "Added to your board ({{count, number}} photo fit)",
+    "boardSome_other": "Added to your board (the first {{count, number}} photos fit)",
+    "style": {
+      "collage": "Collage",
+      "fan": "Flip through",
+      "spin": "Spin the reel",
+      "wheel": "Photo wheel"
+    }
   },
   "board": {
-    "title": "My board",
-    "theirs": "{{name}}'s receipts",
-    "theirsNoName": "Receipts",
-    "loading": "Loading the board",
-    "signIn": "Sign in to keep a board of your receipts and show it off.",
-    "empty": "Nothing here yet. Open a receipt and choose “Add to my board”, or save or share one.",
-    "emptyTheirs": "No receipts on this board yet.",
-    "private": "This board is private.",
-    "public": "Anyone with the link can see this board",
-    "nameLabel": "Name shown on your board",
+    "title": "My showcase",
+    "theirs": "{{name}}'s showcase",
+    "theirsNoName": "Showcase",
+    "loading": "Loading the showcase",
+    "signIn": "Sign in to keep a showcase of your receipts and memories and show it off.",
+    "empty": "No receipts yet. Open a receipt and choose “Add to my board”, or save or share one.",
+    "emptyTheirs": "No receipts on this showcase yet.",
+    "private": "This showcase is private.",
+    "public": "Anyone with the link can see this showcase",
+    "nameLabel": "Name shown on your showcase",
     "copy": "Copy link",
     "copied": "Link copied",
     "remove": "Remove",
@@ -354,6 +366,12 @@
     "close": "Close",
     "open": "Open the receipt from {{date}}",
     "count_one": "{{count, number}} receipt",
-    "count_other": "{{count, number}} receipts"
+    "count_other": "{{count, number}} receipts",
+    "receipts": "Receipts",
+    "memories": "Memories",
+    "emptyMemories": "No memories here yet. Open Memories, pick a day and choose “Add to my board”.",
+    "emptyMemoriesTheirs": "No memories on this showcase yet.",
+    "memCount_one": "{{count, number}} day of photos",
+    "memCount_other": "{{count, number}} days of photos"
   }
 }

@@ -1,50 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  AutoRotator,
-  BlockWipeHeadline,
-  DigitRoller,
-  FadeUpStagger,
-  FanCarousel,
-  SpinCarousel,
-  WheelCarousel,
-} from '../../../animations';
-import { Button } from '../../components/ui';
+import { AutoRotator, BlockWipeHeadline, DigitRoller, FadeUpStagger } from '../../../animations';
+import { Button, Choice } from '../../components/ui';
 import { SITE } from '../../config';
 import { fmtDate } from '../../lib/dates';
 import { LANGS } from '../../lib/i18n';
 import { downloadBlob } from '../../lib/storage';
 import { useClock, useLocale } from '../../store';
+import { firebaseConfigured, useAccount } from '../../store/account';
 import { notify } from '../../store/notice';
 import { receiptPng, shareOrDownload } from '../receipt/export';
-import { useMemories, type Memory } from './store';
-
-type Shown = Memory & { url: string };
-
-// Prints lie slightly crooked on the slip, never the same way twice in a row.
-const TILT = [-2.5, 1.8, -1.2, 2.6, -2, 1.1, -1.6, 2.2];
-// One photo fills the slip, a few share it, many become a mosaic around a hero print.
-const collage = (n: number) =>
-  n === 1
-    ? 'collage grid grid-cols-1'
-    : n === 2
-      ? 'collage grid grid-cols-2'
-      : n === 3
-        ? 'collage collage-3 grid grid-cols-2'
-        : 'collage collage-many grid grid-cols-3';
-
-function Print({ m, i, big }: { m: Shown; i: number; big?: boolean }) {
-  return (
-    <figure className="memory-print" style={{ rotate: `${TILT[i % TILT.length]}deg` }}>
-      <img
-        src={m.url}
-        alt={m.caption}
-        className={big ? 'h-full w-full object-cover' : 'aspect-square w-full object-cover'}
-      />
-    </figure>
-  );
-}
+import { collage, MemoryShow, MIN_PHOTOS, Print, STYLES, type ShowStyle } from './Showcase';
+import { useMemories } from './store';
 
 export default function MemoriesPage() {
   const { t } = useTranslation();
@@ -55,6 +23,7 @@ export default function MemoriesPage() {
   const date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
   const { items, loaded, load, add, setCaption, remove } = useMemories();
   const [busy, setBusy] = useState(false);
+  const [style, setStyle] = useState<ShowStyle>('spin');
   const capture = useRef<HTMLDivElement>(null);
 
   useEffect(() => void load(), [load]);
@@ -73,6 +42,22 @@ export default function MemoriesPage() {
     const { added, failed } = await add([...files], date);
     setBusy(false);
     notify(failed ? t('memories.error') : t('memories.added', { count: added }));
+  };
+
+  const styles = STYLES.filter((x) => day.length >= MIN_PHOTOS[x]);
+  const pickedStyle = styles.includes(style) ? style : 'collage';
+  const toBoard = async () => {
+    setBusy(true);
+    try {
+      if (!useAccount.getState().user) await (await import('../../lib/sync')).signIn();
+      const { pinMemories } = await import('../../lib/board');
+      const n = await pinMemories(date, pickedStyle, day);
+      notify(n < day.length ? t('memories.boardSome', { count: n }) : t('memories.boardAdded'));
+    } catch {
+      notify(t('board.error'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const image = async (share: boolean) => {
@@ -220,84 +205,44 @@ export default function MemoriesPage() {
             </Button>
           </div>
 
-          {day.length >= 3 && (
-            <section className="space-y-2">
-              <h2 className="text-lg font-semibold">{t('memories.spin')}</h2>
-              <p className="text-sm text-graphite-soft">{t('memories.spinHint')}</p>
-              <div dir="ltr">
-                <SpinCarousel
-                  key={day.length}
-                  label={t('memories.spin')}
-                  cardWidth={Math.min(170, Math.round(window.innerWidth * 0.42))}
-                  aspect={0.8}
-                  items={day.map((m) => (
-                    <figure key={m.id} className="memory-print h-full">
-                      <img
-                        src={m.url}
-                        alt={m.caption}
-                        draggable={false}
-                        className="h-[calc(100%-1.5rem)] w-full object-cover"
-                      />
-                      <figcaption className="truncate pt-0.5 text-center font-receipt text-r-sm uppercase text-receipt-ink">
-                        {m.caption || '\u00a0'}
-                      </figcaption>
-                    </figure>
-                  ))}
-                />
-              </div>
-            </section>
+          {(
+            [
+              ['spin', 'spinHint'],
+              ['wheel', 'wheelHint'],
+              ['fan', 'flipHint'],
+            ] as const
+          ).map(
+            ([kind, hint]) =>
+              day.length >= MIN_PHOTOS[kind] && (
+                <section key={kind} className="space-y-2">
+                  <h2 className="text-lg font-semibold">{t(`memories.style.${kind}`)}</h2>
+                  <p className="text-sm text-graphite-soft">{t(`memories.${hint}`)}</p>
+                  <MemoryShow style={kind} photos={day} />
+                </section>
+              ),
           )}
 
-          {day.length >= 3 && (
-            <section className="space-y-2">
-              <h2 className="text-lg font-semibold">{t('memories.wheel')}</h2>
-              <p className="text-sm text-graphite-soft">{t('memories.wheelHint')}</p>
-              <div dir="ltr" className="overflow-hidden">
-                <WheelCarousel
-                  key={day.length}
-                  label={t('memories.wheel')}
-                  cardWidth={Math.min(120, Math.round(window.innerWidth * 0.27))}
-                  radius={Math.min(140, Math.round(window.innerWidth * 0.3))}
-                  aspect={0.8}
-                  items={day.map((m) => (
-                    <figure key={m.id} className="memory-print h-full">
-                      <img
-                        src={m.url}
-                        alt={m.caption}
-                        draggable={false}
-                        className="h-full w-full object-cover"
-                      />
-                    </figure>
-                  ))}
-                />
-              </div>
-            </section>
-          )}
-
-          {day.length > 1 && (
-            <section className="space-y-2">
-              <h2 className="text-lg font-semibold">{t('memories.flip')}</h2>
-              <p className="text-sm text-graphite-soft">{t('memories.flipHint')}</p>
-              <div dir="ltr" className="overflow-hidden py-4">
-                <FanCarousel
-                  key={day.length}
-                  cardWidth={Math.min(240, Math.round(window.innerWidth * 0.55))}
-                  aspect={0.8}
-                  peek={0.3}
-                  items={day.map((m) => (
-                    <figure key={m.id} className="memory-print h-full">
-                      <img
-                        src={m.url}
-                        alt={m.caption}
-                        draggable={false}
-                        className="h-[calc(100%-1.75rem)] w-full object-cover"
-                      />
-                      <figcaption className="truncate pt-1 text-center font-receipt text-r-sm uppercase text-receipt-ink">
-                        {m.caption || ' '}
-                      </figcaption>
-                    </figure>
-                  ))}
-                />
+          {firebaseConfigured && (
+            <section className="space-y-3 border-y border-rule py-4">
+              <h2 className="text-lg font-semibold">{t('memories.boardTitle')}</h2>
+              <p className="max-w-measure text-sm text-graphite-soft">{t('memories.boardHint')}</p>
+              <Choice
+                name="show-style"
+                legend={t('memories.boardStyle')}
+                value={pickedStyle}
+                options={styles.map((x) => ({ value: x, label: t(`memories.style.${x}`) }))}
+                onChange={setStyle}
+              />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Button variant="primary" disabled={busy} onClick={() => void toBoard()}>
+                  {t('board.add')}
+                </Button>
+                <Link
+                  to="/board"
+                  className="inline-flex min-h-11 items-center text-sm underline decoration-rule underline-offset-4"
+                >
+                  {t('board.title')}
+                </Link>
               </div>
             </section>
           )}
