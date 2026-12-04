@@ -12,7 +12,8 @@
     "receipt": "Receipt",
     "settings": "Settings",
     "archive": "Past receipts",
-    "memories": "Memories"
+    "memories": "Memories",
+    "board": "My board"
   },
   "day": {
     "today": "Today",
@@ -330,5 +331,29 @@
     "spinHint": "It turns on its own. Drag to spin it, hold the pointer over it to stop, or use the arrow keys.",
     "wheel": "Photo wheel",
     "wheelHint": "The photo at the top is the one in focus. Drag sideways to turn the wheel, hold the pointer over it to stop, or use the arrow keys."
+  },
+  "board": {
+    "title": "My board",
+    "theirs": "{{name}}'s receipts",
+    "theirsNoName": "Receipts",
+    "loading": "Loading the board",
+    "signIn": "Sign in to keep a board of your receipts and show it off.",
+    "empty": "Nothing here yet. Open a receipt and choose “Add to my board”, or save or share one.",
+    "emptyTheirs": "No receipts on this board yet.",
+    "private": "This board is private.",
+    "public": "Anyone with the link can see this board",
+    "nameLabel": "Name shown on your board",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "remove": "Remove",
+    "removed": "Removed from your board",
+    "add": "Add to my board",
+    "added": "Added to your board",
+    "error": "Your board can't be reached right now. Check your connection and try again.",
+    "makeOwn": "Make your own Dayslip",
+    "close": "Close",
+    "open": "Open the receipt from {{date}}",
+    "count_one": "{{count, number}} receipt",
+    "count_other": "{{count, number}} receipts"
   }
 }

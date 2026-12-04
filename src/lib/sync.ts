@@ -6,7 +6,7 @@ import {
   signInWithPopup,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
-import { doc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, getFirestore, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { exportData, useStore } from '../store';
 import { useAccount } from '../store/account';
 import type { Task } from '../types';
@@ -18,8 +18,8 @@ const app = initializeApp({
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 });
-const auth = getAuth(app);
-const db = getFirestore(app);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
 /** Tells this tab's own writes apart from another device's */
 const device = crypto.randomUUID();
 
@@ -58,11 +58,25 @@ export function startSync() {
       return;
     }
     useAccount.setState({
-      user: { name: user.displayName ?? '', email: user.email ?? '', photo: user.photoURL ?? '' },
+      user: {
+        uid: user.uid,
+        name: user.displayName ?? '',
+        email: user.email ?? '',
+        photo: user.photoURL ?? '',
+      },
       status: 'syncing',
     });
 
     const ref = doc(db, 'users', user.uid);
+    // Who uses Dayslip: profile and last visit on the person's own document (only they can read it)
+    const profile = {
+      profile: {
+        name: user.displayName ?? '',
+        email: user.email ?? '',
+        photo: user.photoURL ?? '',
+      },
+      lastSeenAt: serverTimestamp(),
+    };
     let first = true;
     let applying = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -75,7 +89,7 @@ export function startSync() {
       clearTimeout(timer);
       timer = setTimeout(() => {
         useAccount.setState({ status: 'syncing' });
-        setDoc(ref, { data: exportData(), device, updatedAt: Date.now() })
+        setDoc(ref, { data: exportData(), device, updatedAt: Date.now() }, { merge: true })
           .then(() => useAccount.setState({ status: 'synced' }))
           .catch(() => useAccount.setState({ status: 'error' }));
       }, 800);
@@ -85,12 +99,18 @@ export function startSync() {
       onSnapshot(
         ref,
         (snap) => {
-          const remote = snap.data() as { data: string; device: string } | undefined;
+          const remote = snap.data() as
+            { data?: string; device?: string; createdAt?: unknown } | undefined;
           if (first) {
             first = false;
-            if (remote) apply(merge(remote.data, exportData()));
+            void setDoc(
+              ref,
+              remote?.createdAt ? profile : { ...profile, createdAt: serverTimestamp() },
+              { merge: true },
+            );
+            if (remote?.data) apply(merge(remote.data, exportData()));
             upload();
-          } else if (remote && remote.device !== device) {
+          } else if (remote?.data && remote.device !== device) {
             apply(remote.data);
             useAccount.setState({ status: 'synced' });
           }

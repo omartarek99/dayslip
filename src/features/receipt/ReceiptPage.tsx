@@ -8,6 +8,7 @@ import { downloadBlob } from '../../lib/storage';
 import { weekday } from '../../lib/dates';
 import { useActiveMode, useClock, useLocale, useStore } from '../../store';
 import { plan } from '../planner/schedule';
+import { firebaseConfigured, useAccount } from '../../store/account';
 import { notify } from '../../store/notice';
 import type { Lang } from '../../types';
 import {
@@ -172,6 +173,33 @@ export default function ReceiptPage() {
     pref.set('paper', p);
   };
 
+  // The board keeps a copy of the receipt as shown. Saving or sharing adds it quietly when signed in;
+  // the button signs in first if needed.
+  const toBoard = async (quiet: boolean) => {
+    if (!firebaseConfigured || showSample) return;
+    try {
+      if (!useAccount.getState().user) {
+        if (quiet) return;
+        await (await import('../../lib/sync')).signIn();
+      }
+      const { pinReceipt } = await import('../../lib/board');
+      await pinReceipt({
+        data,
+        lang: rLang,
+        paper,
+        name: show.name ? name : '',
+        showDurations: show.durations,
+        showRolled: show.rolled,
+        hour12,
+        calendar,
+        printedAt: now,
+      });
+      if (!quiet) notify(t('board.added'));
+    } catch {
+      if (!quiet) notify(t('board.error'));
+    }
+  };
+
   const image = async (share: boolean) => {
     if (!capture.current) return;
     setBusy(true);
@@ -181,9 +209,13 @@ export default function ReceiptPage() {
       if (!share) {
         downloadBlob(blob, file);
         notify(t('receipt.saved'));
+        void toBoard(true);
       } else {
         const r = await shareOrDownload(blob, file, t('app.name'));
-        if (r !== 'cancelled') notify(t(r === 'shared' ? 'receipt.shared' : 'receipt.saved'));
+        if (r !== 'cancelled') {
+          notify(t(r === 'shared' ? 'receipt.shared' : 'receipt.saved'));
+          void toBoard(true);
+        }
       }
     } catch {
       notify(t('receipt.error'));
@@ -201,6 +233,11 @@ export default function ReceiptPage() {
       <Link to="/memories" className="text-sm underline decoration-rule underline-offset-4">
         {t('nav.memories')}
       </Link>
+      {firebaseConfigured && (
+        <Link to="/board" className="text-sm underline decoration-rule underline-offset-4">
+          {t('nav.board')}
+        </Link>
+      )}
     </div>
   );
 
@@ -336,6 +373,11 @@ export default function ReceiptPage() {
             <Button disabled={busy} onClick={() => void image(true)}>
               {t('receipt.share')}
             </Button>
+            {firebaseConfigured && !showSample && (
+              <Button disabled={busy} onClick={() => void toBoard(false)}>
+                {t('board.add')}
+              </Button>
+            )}
           </div>
           <div className="flex items-end gap-2">
             <label className="block flex-1">

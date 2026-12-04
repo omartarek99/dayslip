@@ -17,6 +17,7 @@ import { useStore } from './store';
 const ReceiptPage = lazy(() => import('./features/receipt/ReceiptPage'));
 const Archive = lazy(() => import('./features/receipt/Archive'));
 const MemoriesPage = lazy(() => import('./features/memories/MemoriesPage'));
+const BoardPage = lazy(() => import('./features/board/BoardPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 
 const { lang, theme } = useStore.getState().settings;
@@ -35,6 +36,8 @@ const router = createBrowserRouter(
         { path: 'receipt/:date', element: <ReceiptPage /> },
         { path: 'receipts', element: <Archive /> },
         { path: 'memories', element: <MemoriesPage /> },
+        { path: 'board', element: <BoardPage /> },
+        { path: 'board/:uid', element: <BoardPage /> },
         { path: 'settings', element: <SettingsPage /> },
         { path: '*', element: <Navigate to="/" replace /> },
       ],

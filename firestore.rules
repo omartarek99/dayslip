@@ -1,9 +1,20 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each person reads and writes only their own document.
+    // Each person's synced data and profile: only they can read or write it.
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Receipt boards: the owner writes; anyone may read a board its owner made public.
+    match /boards/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid)
+        || (resource != null && resource.data.public == true);
+      allow write: if request.auth != null && request.auth.uid == uid;
+      match /receipts/{rid} {
+        allow read: if (request.auth != null && request.auth.uid == uid)
+          || get(/databases/$(database)/documents/boards/$(uid)).data.public == true;
+        allow write: if request.auth != null && request.auth.uid == uid;
+      }
     }
   }
 }

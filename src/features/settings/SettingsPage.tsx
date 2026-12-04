@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Button, Choice, Field } from '../../components/ui';
 import { addDays, fmtDate, fromHHMM, hhmm } from '../../lib/dates';
 import { LANGS } from '../../lib/i18n';
@@ -95,6 +96,12 @@ function Account() {
               {status !== 'idle' && t(`account.${status}`)}
             </p>
           </div>
+          <Link
+            to="/board"
+            className="min-h-11 content-center px-2 underline decoration-rule underline-offset-4"
+          >
+            {t('nav.board')}
+          </Link>
           <Button onClick={() => void run('signOut')}>{t('account.signOut')}</Button>
         </div>
       ) : (

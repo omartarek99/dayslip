@@ -23,6 +23,8 @@ Signing in is optional; without Firebase config the app runs fully local. Fireba
 
 - Copy `.env.example` to `.env.local` and fill in the web app config (Firebase console > Project settings > Your apps). These values are public by design.
 - Each person's data is one document, `users/{uid}`, holding the same JSON as "Save a backup". `firestore.rules` lets a signed-in person read and write only their own document. To redeploy rules: `npx firebase-tools deploy --only firestore:rules --project dayslip-680cf`.
+- **Users:** on each sign-in, `users/{uid}` also records `profile` (name, email, photo), `createdAt` (first sign-in) and `lastSeenAt`. Only that person can read their document.
+- **Receipts board:** saving, sharing or choosing "Add to my board" stores a copy of the receipt in `boards/{uid}/receipts/{kind-date}` (one per receipt kind and day). `/board` shows your own; turning the board public makes `/board/{uid}` readable by anyone with the link. The rules allow only the owner to write.
 - On first sign-in a device's tasks are merged with the account's; after that, changes sync both ways (last write wins for the whole document).
 - When you deploy, add the live domain under Authentication > Settings > Authorized domains, and the same four `VITE_FIREBASE_*` variables in Vercel.
 

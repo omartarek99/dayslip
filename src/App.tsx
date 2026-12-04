@@ -24,6 +24,7 @@ function Nav({ rail }: { rail?: boolean }) {
       ? [
           ['/receipts', 'archive'],
           ['/memories', 'memories'],
+          ...(firebaseConfigured ? ([['/board', 'board']] as const) : []),
           ['/settings', 'settings'],
         ]
       : []),
